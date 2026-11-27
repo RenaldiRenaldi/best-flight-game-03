@@ -57,12 +57,12 @@ function hud(){
  drawMissiles();
  ctx.save();ctx.strokeStyle='rgba(200,255,218,.82)';ctx.lineWidth=2;
  if(state.mode!=='chase'){ctx.beginPath();ctx.moveTo(547,334);ctx.lineTo(598,334);ctx.moveTo(682,334);ctx.lineTo(733,334);ctx.moveTo(640,306);ctx.lineTo(640,325);ctx.moveTo(640,343);ctx.lineTo(640,360);ctx.stroke()}
- ctx.strokeStyle='rgba(91,255,179,.8)';ctx.setLineDash([7,7]);ctx.strokeRect(559,198,162,132);ctx.setLineDash([]);text(`RING ${Math.min(state.ring+1,12)} • ${rings[Math.min(state.ring,11)].name}`,640,187,14,'#e9fff4',700,'center');
+ ctx.strokeStyle='rgba(91,255,179,.8)';ctx.setLineDash([7,7]);ctx.strokeRect(559,198,162,132);ctx.setLineDash([]);
  // Top-left radar with coast outline, route and contacts.
  rounded(25,24,174,147,8,'rgba(5,30,45,.72)','rgba(117,255,206,.72)');text('INTERCEPT RADAR',38,43,12,'#aaffdc');ctx.save();ctx.beginPath();ctx.rect(35,54,154,105);ctx.clip();ctx.strokeStyle='rgba(127,230,197,.24)';for(let i=1;i<4;i++){line(38,54+i*25,188,54+i*25,'rgba(127,230,197,.3)',1);line(35+i*38,54,35+i*38,159,'rgba(127,230,197,.3)',1)}ctx.beginPath();ctx.moveTo(42,123);ctx.lineTo(77,108);ctx.lineTo(95,119);ctx.lineTo(132,81);ctx.lineTo(182,101);ctx.strokeStyle='#64c990';ctx.lineWidth=9;ctx.stroke();ctx.fillStyle='#d9fff0';ctx.beginPath();ctx.arc(112,111,4,0,7);ctx.fill();ctx.fillStyle='#ff7964';for(const d of drones.filter(d=>!d.hit)){ctx.beginPath();ctx.arc(d.x/9+40,d.y/4.5+44,3,0,7);ctx.fill()}ctx.fillStyle='#ffe17a';ctx.beginPath();ctx.arc(130,72,4,0,7);ctx.fill();ctx.restore();
  // Top status strips.
  rounded(475,23,330,48,7,'rgba(5,30,45,.72)','rgba(163,239,220,.48)');text('COAST DEFENSE  /  TRAINING SECTOR 09',640,39,12,'#dcfff0',700,'center');text(`TIME ${String(Math.floor(state.time/60)).padStart(2,'0')}:${String(Math.floor(state.time%60)).padStart(2,'0')}     SCORE ${state.score.toLocaleString()}`,640,57,13,'#fff',700,'center');
- const eruption=Math.max(0,34-Math.floor(state.time));rounded(475,78,330,22,5,'rgba(52,16,20,.92)','rgba(255,111,82,.9)');ctx.fillStyle='#e74637';ctx.fillRect(475,78,330*eruption/34,22);text(`ERUPTION WINDOW  00:${String(eruption).padStart(2,'0')}`,640,89,11,'#fff4dc',800,'center');
+ const eruptionByShot={action:'02:30',cover:'01:45',landing:'00:45',end:'00:00'};const eruption=shot?eruptionByShot[shot]:`00:${String(Math.max(0,34-Math.floor(state.time))).padStart(2,'0')}`;const eruptionSeconds=shot?({action:150,cover:105,landing:45,end:0}[shot]??0):Math.max(0,34-Math.floor(state.time));rounded(475,78,330,22,5,'rgba(52,16,20,.92)','rgba(255,111,82,.9)');ctx.fillStyle='#e74637';ctx.fillRect(475,78,330*eruptionSeconds/(shot?150:34),22);text(`ERUPTION WINDOW  ${eruption}`,640,89,11,'#fff4dc',800,'center');
  rounded(1042,24,211,102,8,'rgba(5,30,45,.72)','rgba(117,255,206,.55)');text('INTERCEPTOR',1058,45,13,'#eafff7');text(`ROCKETS  ${state.rocket}`,1058,72,17,'#fff');text(`TARGETS  ${drones.filter(d=>d.hit).length}/3`,1058,101,14,'#aaffcc');
  rounded(475,108,330,30,5,'rgba(4,35,38,.85)','rgba(255,220,126,.6)');text(state.ring>=11?'ON GLIDESLOPE • GEAR DOWN':`ON TARGET • RING ${Math.min(state.ring+1,12)}/12 • ${Math.round(state.speed)} KT`,640,123,12,'#fff4bd',800,'center');
  // Fuel and speed / heading tapes.
@@ -76,7 +76,7 @@ function cockpit(){
  // Distant objective, ship and accompanying drones.
  const routeX=Math.sin(state.ring*1.7)*.58,routeY=Math.cos(state.ring*1.13)*.34;
  const ringX=shot==='landing'?640:shot==='cover'||shot==='action'?704:640+(routeX-state.x)*210,ringY=shot==='landing'?300:shot==='cover'||shot==='action'?286:286+(routeY-state.y)*120;
- if(shot==='cover'||shot==='action'||(!shot&&state.ring<12))ring(ringX,ringY,shot==='cover'?92:shot==='action'?78:66,`RING ${String(Math.min(state.ring+1,12)).padStart(2,'0')} • ${shot==='action'?'275M':'HARBOR GATE'}`);
+ if(shot==='cover'||shot==='action'||(!shot&&state.ring<12))ring(ringX,ringY,shot==='cover'?92:shot==='action'?78:66,`RING ${Math.min(state.ring+1,12)} • 275M`);
  if(shot==='landing'||(!shot&&state.ring>=12)){
    // Carrier deck doubles as the marked runway on final approach.
    ctx.save();ctx.translate(646,346);ctx.fillStyle='#455d65';ctx.beginPath();ctx.moveTo(-180,10);ctx.lineTo(174,10);ctx.lineTo(104,70);ctx.lineTo(-106,70);ctx.closePath();ctx.fill();ctx.strokeStyle='#f2eee0';ctx.lineWidth=4;ctx.setLineDash([14,11]);line(-130,40,130,40,'#f5f1dd',4);ctx.setLineDash([]);ctx.fillStyle='#f4d76e';ctx.fillRect(-145,30,8,20);ctx.fillRect(136,30,8,20);text('09',0,60,14,'#fff',700,'center');ctx.restore();text('CARRIER RUNWAY 09',640,265,13,'#effff4',700,'center');
@@ -112,7 +112,7 @@ function cockpit(){
 }
 function chase(){
  fighter(640,542,1.72,true);
- ring(640,248,67,'RING 04 • 275M');warship(996,350,1.15,true);
+ ring(640,248,67,'RING 4 • 275M');warship(996,350,1.15,true);
  drones.forEach(d=>drone(d.x,d.y,d.x===640?1.38:.9,d.hit));
  for(const sx of [556,640,724]){ctx.save();ctx.shadowColor='#ff9b2f';ctx.shadowBlur=20;line(sx,475,640,360,'#fff0ad',4);line(sx+3,479,640,360,'#ff7c24',6);ctx.restore()}
  aimReticle(640,360,49,true);text('LOCK  •  DRONE 01',640,292,13,'#fff',700,'center');
